@@ -1,8 +1,8 @@
 # PFMS — Personal Finance Management System
 
-**Premium Personal Finance Management System** built for real-world use in Tanzania and East Africa.
+**A complete, professional Personal Finance Management System** designed for real-world use in Tanzania and East Africa.
 
-Fully bilingual (English / Kiswahili) • TZS-first • M-Pesa ready • Modern architecture
+Bilingual (English / Kiswahili) · TZS-first · M-Pesa ready · Modern architecture
 
 ---
 
@@ -10,30 +10,74 @@ Fully bilingual (English / Kiswahili) • TZS-first • M-Pesa ready • Modern 
 
 ```text
 pfms-personal-finance/
-├── frontend/                 # Beautiful vanilla JS SPA (localStorage prototype)
-├── backend/                  # Production-ready FastAPI backend
+├── frontend/                  # Beautiful SPA
+│   ├── index.html             # Main application
+│   ├── login.html             # Authentication page
+│   ├── js/
+│   │   ├── api.js             # Backend API client
+│   │   ├── app.js             # Application logic
+│   │   ├── data.js            # Demo data + localStorage fallback
+│   │   └── i18n.js            # English / Kiswahili
+│   └── css/
+│       └── styles.css
+├── backend/                   # Production FastAPI backend
 │   ├── app/
-│   │   ├── api/             # Route modules
-│   │   ├── core/            # Config, DB, security, dependencies
-│   │   ├── domain/          # Business constants
-│   │   ├── models/          # SQLAlchemy models
-│   │   ├── schemas/         # Pydantic schemas
-│   │   └── services/        # Business logic
+│   │   ├── api/               # Routes
+│   │   ├── core/              # Config, security, database
+│   │   ├── models/            # SQLAlchemy models
+│   │   ├── schemas/           # Pydantic schemas
+│   │   └── services/          # Business logic
+│   ├── Dockerfile
 │   ├── pyproject.toml
-│   ├── .env.example
-│   └── README.md
-├── docker-compose.yml        # (coming)
+│   └── .env.example
+├── docker-compose.yml
 └── README.md
 ```
 
 ---
 
+## Quick Start (Recommended)
+
+### 1. Start the Backend
+
+```bash
+cd backend
+python -m venv .venv
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+
+# Mac / Linux
+source .venv/bin/activate
+
+pip install -e ".[dev]"
+cp .env.example .env
+
+uvicorn app.main:app --reload --port 8000
+```
+
+Backend will be available at:
+- http://localhost:8000          → Landing page
+- http://localhost:8000/docs     → Interactive API docs
+
+### 2. Open the Frontend
+
+**Option A – Offline Demo (no backend needed)**  
+Just open `frontend/index.html` in Chrome.
+
+**Option B – Connected to Backend**  
+1. Open `frontend/login.html` in Chrome
+2. Create an account or sign in
+3. The app will use the real API + database
+
+---
+
 ## Features
 
-### Frontend (Prototype)
-- Modern dashboard with KPIs & insights
-- Budget tracking with progress bars
-- Income & Expense management
+### Frontend
+- Modern dashboard with KPIs & charts
+- Budget management with progress tracking
+- Income & Expense tracking
 - Savings goals + contributions
 - Investment portfolio
 - Debts & Loans with repayments
@@ -41,67 +85,49 @@ pfms-personal-finance/
 - Budget vs Actual analytics
 - Reports & Financial Journal
 - Calendar view
-- Full English ↔ Kiswahili
+- Full English ↔ Kiswahili support
 - Currency switcher (TZS, USD, EUR, KES, GBP)
-- LocalStorage persistence + realistic demo data
 
-### Backend (Production)
-- JWT Authentication (access + refresh tokens)
-- Multi-user with proper ownership checks
+### Backend
+- JWT Authentication (Access + Refresh tokens)
+- Multi-user with ownership isolation
 - Full CRUD for all entities
-- Advanced insights (overview, variance, portfolio, calendar, notifications, search)
+- Advanced insights engine
 - CSV export
-- Demo data seeder (Tanzanian household)
-- Clean layered architecture
+- Realistic Tanzanian demo data seeder
 - SQLite (dev) / PostgreSQL ready
-
----
-
-## Quick Start — Backend
-
-```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-
-cp .env.example .env
-# Important: change SECRET_KEY
-
-uvicorn app.main:app --reload --port 8000
-```
-
-- API Docs: http://localhost:8000/docs
-- Health: http://localhost:8000/health
-
----
-
-## Quick Start — Frontend
-
-Open `frontend/index.html` (or the original `index.html`) directly in Chrome.
 
 ---
 
 ## Tech Stack
 
-| Layer      | Technology                          |
-|------------|-------------------------------------|
-| Frontend   | HTML5, CSS3, Vanilla JS, Chart.js, Lucide |
-| Backend    | FastAPI, SQLAlchemy 2, Pydantic v2, JWT, bcrypt |
-| Database   | SQLite (default) / PostgreSQL       |
-| Auth       | JWT Access + Refresh tokens         |
+| Layer     | Technology                                      |
+|-----------|-------------------------------------------------|
+| Frontend  | HTML5, CSS3, Vanilla JS, Chart.js, Lucide      |
+| Backend   | FastAPI, SQLAlchemy 2, Pydantic v2, JWT, bcrypt |
+| Database  | SQLite (default) / PostgreSQL                   |
+| Auth      | JWT Access + Refresh tokens                     |
 
 ---
 
-## Roadmap
+## Docker (Optional)
 
-- [x] Professional backend structure
-- [ ] Connect frontend to real API
-- [ ] Docker + docker-compose
-- [ ] Alembic migrations
-- [ ] Unit & integration tests
-- [ ] Production deployment guide
+```bash
+docker compose up --build
+```
+
+API → http://localhost:8000  
+Postgres → localhost:5432
 
 ---
 
-**Built with care for real personal finance needs in Tanzania.**
+## Development Notes
+
+- All money is stored in **TZS** (Tanzanian Shillings)
+- The frontend can work fully offline with localStorage demo data
+- When logged in, the frontend uses the real backend API
+- Demo data can be loaded via the API (`POST /api/v1/workspace/demo`)
+
+---
+
+**Built for real personal finance needs in Tanzania.**
