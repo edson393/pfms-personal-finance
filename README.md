@@ -1,49 +1,107 @@
 # PFMS — Personal Finance Management System
 
-A premium, fully interactive frontend prototype for personal finance management.
+**Premium Personal Finance Management System** built for real-world use in Tanzania and East Africa.
 
-## How to open
+Fully bilingual (English / Kiswahili) • TZS-first • M-Pesa ready • Modern architecture
 
-1. Download or copy the entire `pfms` folder to your computer.
-2. Open `index.html` directly in Google Chrome (double-click the file, or drag it into a Chrome window).
+---
 
-No installation, no server, no build step required. Everything runs in the browser.
+## Project Structure
 
-## Features included
+```text
+pfms-personal-finance/
+├── frontend/                 # Beautiful vanilla JS SPA (localStorage prototype)
+├── backend/                  # Production-ready FastAPI backend
+│   ├── app/
+│   │   ├── api/             # Route modules
+│   │   ├── core/            # Config, DB, security, dependencies
+│   │   ├── domain/          # Business constants
+│   │   ├── models/          # SQLAlchemy models
+│   │   ├── schemas/         # Pydantic schemas
+│   │   └── services/        # Business logic
+│   ├── pyproject.toml
+│   ├── .env.example
+│   └── README.md
+├── docker-compose.yml        # (coming)
+└── README.md
+```
 
-- **Overview dashboard** with KPIs, insights, and interactive charts (Income vs Expenses, Expense Breakdown, Cash Flow, Budget vs Actual)
-- **Budget management** with category progress bars and utilization alerts
-- **Income & Expense tracking** with add / edit / delete, filters, and search
-- **Transactions** list + CSV export
-- **Savings goals** with progress tracking and contributions
-- **Investment portfolio** with allocation and performance charts
-- **Debts & Loans** with repayment recording and debt-to-income ratio
-- **Financial Goals** with completion state
-- **Budget vs Actual analytics** (variance table, allocation chart)
-- **Reports** summary
-- **Financial Journal** for reflections
-- **Financial Calendar** with event markers
-- **Quick Add** modal for fast transaction entry
-- **Language toggle** — English / Kiswahili (fully functional)
-- **Currency selector** — TZS (default), USD, EUR, KES, GBP
-- **Period filters** — Today / Week / Month / Year
-- **LocalStorage persistence** — data survives page refresh
-- **Demo data** (Tanzanian context: M-Pesa, TZS, realistic categories) with option to clear or reset
-- **Responsive** layout for desktop, tablet, and mobile
+---
 
-## Tech stack
+## Features
 
-- HTML5 + CSS3 + Vanilla JavaScript
-- Chart.js (CDN)
-- Lucide icons (CDN)
-- Inter font (Google Fonts)
-- Browser LocalStorage
+### Frontend (Prototype)
+- Modern dashboard with KPIs & insights
+- Budget tracking with progress bars
+- Income & Expense management
+- Savings goals + contributions
+- Investment portfolio
+- Debts & Loans with repayments
+- Financial goals
+- Budget vs Actual analytics
+- Reports & Financial Journal
+- Calendar view
+- Full English ↔ Kiswahili
+- Currency switcher (TZS, USD, EUR, KES, GBP)
+- LocalStorage persistence + realistic demo data
 
-## Notes
+### Backend (Production)
+- JWT Authentication (access + refresh tokens)
+- Multi-user with proper ownership checks
+- Full CRUD for all entities
+- Advanced insights (overview, variance, portfolio, calendar, notifications, search)
+- CSV export
+- Demo data seeder (Tanzanian household)
+- Clean layered architecture
+- SQLite (dev) / PostgreSQL ready
 
-- This is a frontend prototype only. No backend or authentication.
-- Investment values are manual tracking, not live market prices.
-- Currency conversion uses approximate demo rates for display only.
-- All financial calculations are derived from stored transaction data.
+---
 
-Built as a demonstration of a modern personal finance product.
+## Quick Start — Backend
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+
+cp .env.example .env
+# Important: change SECRET_KEY
+
+uvicorn app.main:app --reload --port 8000
+```
+
+- API Docs: http://localhost:8000/docs
+- Health: http://localhost:8000/health
+
+---
+
+## Quick Start — Frontend
+
+Open `frontend/index.html` (or the original `index.html`) directly in Chrome.
+
+---
+
+## Tech Stack
+
+| Layer      | Technology                          |
+|------------|-------------------------------------|
+| Frontend   | HTML5, CSS3, Vanilla JS, Chart.js, Lucide |
+| Backend    | FastAPI, SQLAlchemy 2, Pydantic v2, JWT, bcrypt |
+| Database   | SQLite (default) / PostgreSQL       |
+| Auth       | JWT Access + Refresh tokens         |
+
+---
+
+## Roadmap
+
+- [x] Professional backend structure
+- [ ] Connect frontend to real API
+- [ ] Docker + docker-compose
+- [ ] Alembic migrations
+- [ ] Unit & integration tests
+- [ ] Production deployment guide
+
+---
+
+**Built with care for real personal finance needs in Tanzania.**
