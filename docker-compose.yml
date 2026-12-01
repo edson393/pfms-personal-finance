@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg://pfms:pfms@db:5432/pfms
+      - SECRET_KEY=change-me-in-production-please
+      - CORS_ORIGINS=*
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pfms
+      POSTGRES_PASSWORD: pfms
+      POSTGRES_DB: pfms
+    ports:
+      - "5432:5432"
+    volumes:
+      - pfms_pgdata:/var/lib/postgresql/data
+
+volumes:
+  pfms_pgdata:
