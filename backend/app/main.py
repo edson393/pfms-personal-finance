@@ -1,8 +1,9 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.exc import OperationalError
 
 from app.api.router import api_router
@@ -37,18 +38,47 @@ app = FastAPI(
     title="PFMS API",
     version="1.0.0",
     summary="Personal Finance Management System",
-    description=(
-        "Backend for the PFMS prototype: income and expenses, budgets, savings, "
-        "investments, debts, goals, journal, calendar, and reports. "
-        "Amounts are stored in Tanzanian shillings (TZS)."
-    ),
+    description="""
+## PFMS — Personal Finance Management System
+
+A modern, production-ready backend for personal finance management, designed with Tanzanian users in mind.
+
+### Key Features
+- **JWT Authentication** (Access + Refresh tokens)
+- **Multi-user** with proper ownership isolation
+- **Transactions** (Income & Expenses) + CSV export
+- **Budgets** with variance analysis
+- **Savings Goals** + contributions tracking
+- **Investment Portfolio** + valuations
+- **Debts & Loans** with repayments
+- **Financial Goals** (with optional debt linking)
+- **Financial Journal**
+- **Insights**: Overview, Trends, Budget vs Actual, Portfolio, Calendar, Reports, Notifications, Search
+- **Demo Data** (realistic Tanzanian household)
+
+### Primary Currency
+All amounts are stored in **Tanzanian Shillings (TZS)**.
+
+### Documentation
+- Interactive docs: `/docs`
+- Alternative docs: `/redoc`
+""",
     lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    contact={
+        "name": "PFMS Support",
+        "url": "https://github.com/edson393/pfms-personal-finance",
+    },
+    license_info={
+        "name": "MIT",
+    },
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -56,11 +86,142 @@ app.add_middleware(
 app.include_router(api_router, prefix="/api/v1")
 
 
-@app.get("/health", tags=["System"])
+@app.get("/health", tags=["System"], summary="Health Check")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    """Simple health endpoint used by load balancers and monitoring."""
+    return {"status": "ok", "service": "PFMS API", "version": "1.0.0"}
 
 
-@app.get("/", tags=["System"])
-def root() -> dict[str, str]:
-    return {"name": "PFMS API", "docs": "/docs", "health": "/health"}
+@app.get("/", response_class=HTMLResponse, tags=["System"], include_in_schema=False)
+def root():
+    """Beautiful landing page for the API."""
+    return """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PFMS API</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 48px 40px;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4);
+      border: 1px solid rgba(255,255,255,0.06);
+      text-align: center;
+    }
+    .logo {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+      margin: 0 auto 24px;
+      color: white;
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 32px;
+      line-height: 1.5;
+    }
+    .links {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      transition: all 0.2s;
+    }
+    .primary {
+      background: var(--accent);
+      color: white;
+    }
+    .primary:hover {
+      background: #059669;
+      transform: translateY(-1px);
+    }
+    .secondary {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .secondary:hover {
+      background: rgba(255,255,255,0.1);
+    }
+    .footer {
+      margin-top: 32px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">P</div>
+    <h1>PFMS API</h1>
+    <p class="subtitle">
+      Personal Finance Management System<br />
+      Production-ready backend · TZS first · JWT Auth
+    </p>
+    <div class="links">
+      <a class="primary" href="/docs">Open Interactive Docs (Swagger)</a>
+      <a class="secondary" href="/redoc">Open ReDoc Documentation</a>
+      <a class="secondary" href="/health">Health Check</a>
+    </div>
+    <div class="footer">
+      Version 1.0.0 · Built for real-world use in Tanzania
+    </div>
+  </div>
+</body>
+</html>
+"""
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    log.exception("Unhandled error: %s", exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An unexpected error occurred. Please try again later."},
+    )
