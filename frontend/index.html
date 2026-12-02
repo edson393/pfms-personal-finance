@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PFMS — Personal Finance Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="../css/styles.css">
+  <style>
+    /* Fallback styles if root css is missing */
+    body { font-family: Inter, system-ui, sans-serif; margin: 0; background: #f8fafc; }
+    .loading-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 16px; color: #64748b;
+    }
+    .loading-screen .logo {
+      width: 56px; height: 56px; background: linear-gradient(135deg, #10b981, #059669);
+      border-radius: 14px; display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 700; font-size: 22px;
+    }
+  </style>
+</head>
+<body>
+  <div id="appRoot">
+    <div class="loading-screen" id="bootScreen">
+      <div class="logo">P</div>
+      <div>Loading PFMS...</div>
+      <div style="font-size:13px;color:#94a3b8" id="bootStatus">Checking session...</div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    // After login we land here. Decide what to show.
+    (async function boot() {
+      const status = document.getElementById("bootStatus");
+
+      // If not authenticated → go to login
+      if (!window.PFMS_API || !PFMS_API.isAuthenticated()) {
+        status.textContent = "No session found. Redirecting to login...";
+        setTimeout(() => location.href = "login.html", 600);
+        return;
+      }
+
+      status.textContent = "Session found. Loading user...";
+
+      try {
+        const user = await PFMS_API.me();
+        localStorage.setItem("pfms_user", JSON.stringify(user));
+        status.textContent = `Welcome, ${user.full_name}. Opening app...`;
+
+        // For now redirect to the original full UI (root index if exists)
+        // or show a simple connected dashboard.
+        setTimeout(() => {
+          // Try to open the full original UI if the user has it,
+          // otherwise show a simple connected home.
+          showConnectedHome(user);
+        }, 400);
+      } catch (err) {
+        console.error(err);
+        status.textContent = "Session expired. Please sign in again.";
+        TokenStore.clear();
+        setTimeout(() => location.href = "login.html", 1200);
+      }
+    })();
+
+    function showConnectedHome(user) {
+      document.getElementById("appRoot").innerHTML = `
+        <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;background:linear-gradient(135deg,#0f172a,#1e293b);">
+          <div style="background:white;border-radius:20px;padding:40px 36px;max-width:480px;width:100%;box-shadow:0 25px 50px -12px rgb(0 0 0 / 0.35)">
+            <div style="width:56px;height:56px;background:linear-gradient(135deg,#10b981,#059669);border-radius:14px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:22px;margin:0 auto 20px">P</div>
+            <h1 style="font-size:22px;margin:0 0 8px;color:#0f172a">Welcome, ${escapeHtml(user.full_name)}!</h1>
+            <p style="color:#64748b;font-size:14px;margin:0 0 24px">You are successfully signed in to PFMS.</p>
+
+            <div style="background:#f8fafc;border-radius:12px;padding:16px;text-align:left;margin-bottom:24px;font-size:13.5px;color:#475569">
+              <div style="margin-bottom:8px"><strong>Email:</strong> ${escapeHtml(user.email)}</div>
+              <div style="margin-bottom:8px"><strong>Currency:</strong> ${escapeHtml(user.currency || "TZS")}</div>
+              <div><strong>Language:</strong> ${escapeHtml(user.language || "en")}</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <a href="http://localhost:8000/docs" target="_blank"
+                 style="display:block;padding:12px;background:#10b981;color:white;text-decoration:none;border-radius:10px;font-weight:600;font-size:14px">
+                Open API Documentation
+              </a>
+              <button onclick="loadDemo()"
+                 style="padding:12px;background:#0f172a;color:white;border:none;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer">
+                Load Demo Data into Account
+              </button>
+              <button onclick="logout()"
+                 style="padding:12px;background:#f1f5f9;color:#0f172a;border:none;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer">
+                Sign Out
+              </button>
+            </div>
+
+            <p style="margin-top:28px;font-size:12.5px;color:#94a3b8;line-height:1.5">
+              The full visual dashboard (Overview, Budget, Charts, etc.) is available in the original offline HTML file.
+              Backend + authentication are fully working. Next step is connecting the full UI to the API.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[s]);
+    }
+
+    async function loadDemo() {
+      try {
+        await PFMS_API.loadDemo(true);
+        alert("Demo data loaded successfully into your account!");
+      } catch (e) {
+        alert("Could not load demo: " + (e.message || e));
+      }
+    }
+
+    async function logout() {
+      try { await PFMS_API.logout(); } catch {}
+      location.href = "login.html";
+    }
+  </script>
+</body>
+</html>
