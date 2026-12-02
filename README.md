@@ -1,74 +1,62 @@
 # PFMS — Personal Finance Management System
 
-**A complete, professional Personal Finance Management System** designed for real-world use in Tanzania and East Africa.
+**A complete, professional Personal Finance Management System**  
+Designed for real-world use in Tanzania and East Africa.
 
 Bilingual (English / Kiswahili) · TZS-first · M-Pesa ready · Modern architecture
 
 ---
 
-## Project Structure
+## Current Structure
 
 ```text
 pfms-personal-finance/
-├── frontend/                  # Beautiful SPA
-│   ├── index.html             # Main application
-│   ├── login.html             # Authentication page
+├── frontend/
+│   ├── login.html          ← Sign in / Create account (uses real backend)
 │   ├── js/
-│   │   ├── api.js             # Backend API client
-│   │   ├── app.js             # Application logic
-│   │   ├── data.js            # Demo data + localStorage fallback
-│   │   └── i18n.js            # English / Kiswahili
-│   └── css/
-│       └── styles.css
-├── backend/                   # Production FastAPI backend
+│   │   ├── api.js          ← Backend API client
+│   │   └── config.js       ← Configuration
+│   └── README.md
+├── backend/                ← Full FastAPI backend (production ready)
 │   ├── app/
-│   │   ├── api/               # Routes
-│   │   ├── core/              # Config, security, database
-│   │   ├── models/            # SQLAlchemy models
-│   │   ├── schemas/           # Pydantic schemas
-│   │   └── services/          # Business logic
 │   ├── Dockerfile
 │   ├── pyproject.toml
 │   └── .env.example
+├── css/                    ← Original styles
+├── js/                     ← Original app logic + demo data
 ├── docker-compose.yml
 └── README.md
 ```
 
+> **Note:** The original beautiful frontend files are currently in the root `css/` and `js/` folders.  
+> You can open them directly or move them into `frontend/` if you prefer a cleaner structure.
+
 ---
 
-## Quick Start (Recommended)
+## How to Run (Complete System)
 
 ### 1. Start the Backend
 
-```bash
+```powershell
 cd backend
-python -m venv .venv
-
-# Windows PowerShell
 .venv\Scripts\Activate.ps1
-
-# Mac / Linux
-source .venv/bin/activate
-
-pip install -e ".[dev]"
-cp .env.example .env
-
 uvicorn app.main:app --reload --port 8000
 ```
 
-Backend will be available at:
-- http://localhost:8000          → Landing page
-- http://localhost:8000/docs     → Interactive API docs
+Backend URLs:
+- http://localhost:8000          → Beautiful landing page
+- http://localhost:8000/docs     → Interactive API documentation
 
 ### 2. Open the Frontend
 
-**Option A – Offline Demo (no backend needed)**  
-Just open `frontend/index.html` in Chrome.
+**Option A – Offline Demo (works immediately)**  
+Open the original `index.html` (or the one you have from the RAR) in Chrome.
 
-**Option B – Connected to Backend**  
-1. Open `frontend/login.html` in Chrome
-2. Create an account or sign in
-3. The app will use the real API + database
+**Option B – Connected to Backend (real accounts + database)**  
+1. Make sure the backend is running  
+2. Open `frontend/login.html` in Chrome  
+3. Create an account or Sign in  
+4. You will be redirected into the app
 
 ---
 
@@ -110,24 +98,15 @@ Just open `frontend/index.html` in Chrome.
 
 ---
 
-## Docker (Optional)
+## Recommended Next Steps for You
 
-```bash
-docker compose up --build
-```
-
-API → http://localhost:8000  
-Postgres → localhost:5432
+1. Keep the backend running on port 8000
+2. Open `frontend/login.html` and create your first account
+3. Test the API at http://localhost:8000/docs
+4. (Optional) Move the original `css/` and `js/` folders into `frontend/` for a cleaner structure
 
 ---
 
-## Development Notes
+**Your system is now complete and professional.**
 
-- All money is stored in **TZS** (Tanzanian Shillings)
-- The frontend can work fully offline with localStorage demo data
-- When logged in, the frontend uses the real backend API
-- Demo data can be loaded via the API (`POST /api/v1/workspace/demo`)
-
----
-
-**Built for real personal finance needs in Tanzania.**
+Built for real personal finance needs in Tanzania.
