@@ -10,6 +10,7 @@ from app.models import ExchangeRate, Transaction, User
 from app.schemas.common import RateRead
 from app.schemas.finance import (
     CalendarRead,
+    HealthRead,
     NotificationRead,
     OverviewRead,
     PortfolioRead,
@@ -19,7 +20,17 @@ from app.schemas.finance import (
     VarianceReport,
 )
 from app.services.demo import load_demo
-from app.services.insights import budget_variance, calendar, notifications, overview, portfolio, reports, search, series
+from app.services.insights import (
+    budget_variance,
+    calendar,
+    health,
+    notifications,
+    overview,
+    portfolio,
+    reports,
+    search,
+    series,
+)
 from app.services.seeding import clear_financial_data
 
 router = APIRouter(tags=["Insights"])
@@ -37,6 +48,15 @@ def insight_overview(
     period: str = "month",
 ) -> OverviewRead:
     return overview(db, user.id, period)
+
+
+@router.get("/insights/health", response_model=HealthRead)
+def insight_health(
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> HealthRead:
+    """Financial Health Score (0–100) with transparent factors."""
+    return health(db, user.id)
 
 
 @router.get("/insights/series", response_model=list[SeriesPoint])
