@@ -5,12 +5,13 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import Budget, Category, Debt, FinancialGoal, Investment, JournalEntry, SavingsGoal, Transaction
+from app.models import Budget, Category, Debt, FinancialGoal, Investment, JournalEntry, PaymentMethod, SavingsGoal, Transaction
 from app.models.base import money
 from app.schemas.finance import (
     CalendarEvent,
     CalendarRead,
     CategorySlice,
+    HealthRead,
     NotificationRead,
     OverviewRead,
     PortfolioRead,
@@ -45,6 +46,104 @@ def _slices(db: Session, user_id: str, kind: str, start: date | None, end: date 
     return [CategorySlice(category=name, amount=as_money(total)) for name, total in db.execute(stmt).all()]
 
 
+def _mobile_money_spend(db: Session, user_id: str, start, end) -> Decimal:
+    """Sum expenses paid via common Tanzanian mobile money methods."""
+    mobile_names = ("M-Pesa", "Airtel Money", "Mixx by Yas", "HaloPesa", "Tigo Pesa")
+    stmt = (
+        select(func.coalesce(func.sum(Transaction.amount), 0))
+        .join(PaymentMethod, Transaction.payment_method_id == PaymentMethod.id)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.kind == "expense",
+            PaymentMethod.name.in_(mobile_names),
+        )
+    )
+    stmt = apply_range(stmt, Transaction.occurred_on, start, end)
+    return as_money(db.scalar(stmt))
+
+
+def _health_score(
+    savings_rate: Decimal,
+    emergency_months: Decimal,
+    dti: Decimal,
+    budget_util: Decimal,
+) -> tuple[int, str, list[str]]:
+    """Simple, transparent 0–100 financial health score."""
+    score = 0
+    factors: list[str] = []
+
+    # Savings rate (max 30)
+    if savings_rate >= 30:
+        score += 30
+        factors.append("Strong savings rate (≥30%)")
+    elif savings_rate >= 20:
+        score += 24
+        factors.append("Good savings rate (≥20%)")
+    elif savings_rate >= 10:
+        score += 16
+        factors.append("Moderate savings rate (≥10%)")
+    elif savings_rate > 0:
+        score += 8
+        factors.append("You are saving something — keep going")
+    else:
+        factors.append("No positive savings this period")
+
+    # Emergency fund (max 25)
+    if emergency_months >= 6:
+        score += 25
+        factors.append("Emergency fund covers 6+ months")
+    elif emergency_months >= 3:
+        score += 18
+        factors.append("Emergency fund covers 3–6 months")
+    elif emergency_months >= 1:
+        score += 10
+        factors.append("Emergency fund covers at least 1 month")
+    else:
+        factors.append("Build an emergency fund (target 3–6 months of expenses)")
+
+    # Debt-to-income (max 25) — lower is better
+    if dti == 0:
+        score += 25
+        factors.append("No active debt burden")
+    elif dti < 20:
+        score += 22
+        factors.append("Low debt-to-income (<20%)")
+    elif dti < 36:
+        score += 15
+        factors.append("Manageable debt-to-income (<36%)")
+    elif dti < 50:
+        score += 8
+        factors.append("Debt-to-income is elevated — prioritise repayments")
+    else:
+        factors.append("High debt-to-income (≥50%) — focus on reducing debt")
+
+    # Budget adherence (max 20)
+    if budget_util == 0:
+        score += 10
+        factors.append("Set budgets to track spending discipline")
+    elif budget_util <= 80:
+        score += 20
+        factors.append("Spending well within budget")
+    elif budget_util <= 100:
+        score += 12
+        factors.append("Close to budget limit — watch discretionary spend")
+    else:
+        factors.append("Over budget this period")
+
+    score = max(0, min(100, score))
+    if score >= 80:
+        label = "Excellent"
+    elif score >= 65:
+        label = "Healthy"
+    elif score >= 45:
+        label = "Fair"
+    elif score >= 25:
+        label = "Needs attention"
+    else:
+        label = "Getting started"
+    return score, label, factors
+
+
 def overview(db: Session, user_id: str, period: str) -> OverviewRead:
     start, end = period_bounds(period)
     prev_start, prev_end = previous_period_bounds(period)
@@ -58,20 +157,62 @@ def overview(db: Session, user_id: str, period: str) -> OverviewRead:
     investment_value = as_money(
         db.scalar(select(func.coalesce(func.sum(Investment.current_value), 0)).where(Investment.user_id == user_id))
     )
+    total_debt = as_money(
+        db.scalar(
+            select(func.coalesce(func.sum(Debt.outstanding_amount), 0)).where(
+                Debt.user_id == user_id, Debt.outstanding_amount > 0
+            )
+        )
+    )
     budget_total = as_money(
         db.scalar(select(func.coalesce(func.sum(Budget.amount), 0)).where(Budget.user_id == user_id))
     )
     rate = percent(income - expenses, income) if income else Decimal("0.0")
-    utilization = percent(expenses, budget_total)
+    utilization = percent(expenses, budget_total) if budget_total else Decimal("0.0")
+    net_worth = money(savings_balance + investment_value - total_debt)
+
+    # Debt-to-income uses monthly income approximation
+    monthly_income = income if period == "month" else (income / Decimal("12") if period == "year" else income)
+    if period == "week":
+        monthly_income = income * Decimal("4")
+    dti = percent(total_debt / Decimal("12") if total_debt else Decimal("0"), monthly_income) if monthly_income else Decimal("0")
+    # Better DTI: monthly debt payments / monthly income
+    monthly_debt_pay = as_money(
+        db.scalar(
+            select(func.coalesce(func.sum(Debt.monthly_payment), 0)).where(
+                Debt.user_id == user_id, Debt.outstanding_amount > 0
+            )
+        )
+    )
+    dti = percent(monthly_debt_pay, monthly_income) if monthly_income else Decimal("0")
+
+    # Emergency runway = savings / average monthly expenses
+    avg_monthly_exp = expenses if period == "month" else (expenses / Decimal("12") if period == "year" and expenses else expenses)
+    if period in ("week", "today"):
+        avg_monthly_exp = expenses * (Decimal("30") if period == "today" else Decimal("4"))
+    emergency_months = (savings_balance / avg_monthly_exp).quantize(Decimal("0.1")) if avg_monthly_exp else Decimal("0")
+
+    mobile_spend = _mobile_money_spend(db, user_id, start, end)
+    health_score, health_label, health_factors = _health_score(rate, emergency_months, dti, utilization)
+
     emergency = db.scalar(
         select(SavingsGoal).where(SavingsGoal.user_id == user_id, SavingsGoal.name.ilike("%emergency%"))
     )
     emergency_pct = percent(emergency.current_amount, emergency.target_amount) if emergency else Decimal("0.0")
+
     insights = [
+        f"Financial health score: {health_score}/100 ({health_label}).",
+        f"Net worth: {net_worth} TZS (savings + investments − debts).",
         f"You have spent {utilization}% of your monthly budget.",
         f"You saved {rate}% of your income this period.",
-        f"Emergency fund is {emergency_pct}% complete." if emergency else "No emergency fund has been created yet.",
+        f"Emergency fund covers ~{emergency_months} months of expenses."
+        if avg_monthly_exp
+        else "Add expenses to estimate emergency runway.",
+        f"Emergency fund is {emergency_pct}% complete." if emergency else "Create an Emergency Fund goal (target 3–6 months of expenses).",
+        f"Debt-to-income (monthly payments): {dti}%.",
+        f"Mobile money spending this period: {mobile_spend} TZS." if mobile_spend else "No mobile money expenses recorded this period.",
     ]
+
     return OverviewRead(
         period=period,
         start=start,
@@ -86,6 +227,33 @@ def overview(db: Session, user_id: str, period: str) -> OverviewRead:
         expense_change_percent=change_percent(expenses, previous_expense),
         budget_utilization_percent=utilization,
         insights=insights,
+        net_worth=net_worth,
+        total_debt=total_debt,
+        debt_to_income_percent=dti,
+        emergency_months=emergency_months,
+        health_score=health_score,
+        health_label=health_label,
+        mobile_money_spend=mobile_spend,
+    )
+
+
+def health(db: Session, user_id: str) -> HealthRead:
+    data = overview(db, user_id, "month")
+    _, _, factors = _health_score(
+        data.savings_rate_percent,
+        data.emergency_months,
+        data.debt_to_income_percent,
+        data.budget_utilization_percent,
+    )
+    return HealthRead(
+        score=data.health_score,
+        label=data.health_label,
+        net_worth=data.net_worth,
+        savings_rate_percent=data.savings_rate_percent,
+        debt_to_income_percent=data.debt_to_income_percent,
+        emergency_months=data.emergency_months,
+        budget_utilization_percent=data.budget_utilization_percent,
+        factors=factors,
     )
 
 
