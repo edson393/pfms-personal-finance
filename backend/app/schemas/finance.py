@@ -288,6 +288,14 @@ class OverviewRead(BaseModel):
     expense_change_percent: Decimal | None
     budget_utilization_percent: Decimal
     insights: list[str]
+    # World-class additions
+    net_worth: Decimal = Decimal("0")
+    total_debt: Decimal = Decimal("0")
+    debt_to_income_percent: Decimal = Decimal("0")
+    emergency_months: Decimal = Decimal("0")
+    health_score: int = 0
+    health_label: str = "Getting started"
+    mobile_money_spend: Decimal = Decimal("0")
 
 
 class VarianceRow(BaseModel):
@@ -362,3 +370,14 @@ class SearchRead(BaseModel):
     debts: list[DebtRead]
     goals: list[GoalRead]
     journal: list[JournalRead]
+
+
+class HealthRead(BaseModel):
+    score: int
+    label: str
+    net_worth: Decimal
+    savings_rate_percent: Decimal
+    debt_to_income_percent: Decimal
+    emergency_months: Decimal
+    budget_utilization_percent: Decimal
+    factors: list[str]
