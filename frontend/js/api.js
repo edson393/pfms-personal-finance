@@ -35,7 +35,6 @@ async function apiRequest(path, options = {}) {
   });
 
   if (res.status === 401 && TokenStore.refresh) {
-    // Try refresh once
     const refreshed = await tryRefresh();
     if (refreshed) {
       headers["Authorization"] = `Bearer ${TokenStore.access}`;
@@ -75,7 +74,6 @@ async function tryRefresh() {
   return false;
 }
 
-// ---------- Auth ----------
 const api = {
   async register(email, password, full_name) {
     const data = await apiRequest("/auth/register", {
@@ -115,12 +113,10 @@ const api = {
     return apiRequest("/me", { method: "PATCH", body: JSON.stringify(payload) });
   },
 
-  // Catalog
   async catalog() {
     return apiRequest("/catalog");
   },
 
-  // Transactions
   async listTransactions(params = {}) {
     const q = new URLSearchParams(params).toString();
     return apiRequest(`/transactions${q ? "?" + q : ""}`);
@@ -145,7 +141,6 @@ const api = {
     return res.blob();
   },
 
-  // Budgets
   async listBudgets(period = "month") {
     return apiRequest(`/budgets?period=${period}`);
   },
@@ -158,7 +153,6 @@ const api = {
     return apiRequest(`/budgets/${id}`, { method: "DELETE" });
   },
 
-  // Savings
   async listSavings() {
     return apiRequest("/savings-goals");
   },
@@ -174,7 +168,6 @@ const api = {
     });
   },
 
-  // Investments
   async listInvestments() {
     return apiRequest("/investments");
   },
@@ -183,7 +176,6 @@ const api = {
     return apiRequest("/investments", { method: "POST", body: JSON.stringify(payload) });
   },
 
-  // Debts
   async listDebts() {
     return apiRequest("/debts");
   },
@@ -196,7 +188,6 @@ const api = {
     return apiRequest(`/debts/${id}/repayments`, { method: "POST", body: JSON.stringify(payload) });
   },
 
-  // Goals
   async listGoals() {
     return apiRequest("/goals");
   },
@@ -205,7 +196,6 @@ const api = {
     return apiRequest("/goals", { method: "POST", body: JSON.stringify(payload) });
   },
 
-  // Journal
   async listJournal() {
     return apiRequest("/journal");
   },
@@ -214,9 +204,12 @@ const api = {
     return apiRequest("/journal", { method: "POST", body: JSON.stringify(payload) });
   },
 
-  // Insights
   async overview(period = "month") {
     return apiRequest(`/insights/overview?period=${period}`);
+  },
+
+  async health() {
+    return apiRequest("/insights/health");
   },
 
   async series(months = 6) {
