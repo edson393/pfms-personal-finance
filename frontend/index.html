@@ -9,123 +9,329 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="../css/styles.css">
   <style>
-    /* Fallback styles if root css is missing */
-    body { font-family: Inter, system-ui, sans-serif; margin: 0; background: #f8fafc; }
-    .loading-screen {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      flex-direction: column; gap: 16px; color: #64748b;
+    :root {
+      --navy-900: #0F172A; --navy-800: #1E293B; --navy-700: #334155;
+      --surface-0: #F8FAFC; --surface-1: #FFFFFF; --surface-2: #F1F5F9;
+      --text-primary: #0F172A; --text-secondary: #475569; --text-muted: #94A3B8;
+      --emerald-500: #10B981; --emerald-600: #059669; --emerald-50: #ECFDF5;
+      --red-500: #EF4444; --red-50: #FEF2F2; --amber-500: #F59E0B; --amber-50: #FFFBEB;
+      --blue-500: #3B82F6; --blue-50: #EFF6FF; --border: #E2E8F0;
+      --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+      --shadow: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+      --radius: 12px; --radius-sm: 8px; --sidebar-width: 260px;
     }
-    .loading-screen .logo {
-      width: 56px; height: 56px; background: linear-gradient(135deg, #10b981, #059669);
-      border-radius: 14px; display: flex; align-items: center; justify-content: center;
-      color: white; font-weight: 700; font-size: 22px;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, system-ui, sans-serif; background: var(--surface-0); color: var(--text-primary); line-height: 1.5; }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar-width); background: var(--navy-900); color: white; display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; z-index: 100; }
+    .sidebar-header { display: flex; align-items: center; gap: 12px; padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .logo { width: 36px; height: 36px; background: linear-gradient(135deg, #10B981, #059669); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .logo-text { font-weight: 650; font-size: 17px; }
+    .sidebar-nav { flex: 1; overflow-y: auto; padding: 12px 10px; }
+    .nav-section { margin-bottom: 8px; }
+    .nav-section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.35); padding: 8px 12px 6px; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: rgba(255,255,255,0.7); cursor: pointer; border: none; background: transparent; width: 100%; text-align: left; font-size: 14px; font-weight: 500; margin-bottom: 2px; transition: 0.15s; }
+    .nav-item:hover { background: rgba(255,255,255,0.06); color: white; }
+    .nav-item.active { background: rgba(16,185,129,0.15); color: #34D399; }
+    .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .sidebar-footer { padding: 12px 10px 16px; border-top: 1px solid rgba(255,255,255,0.06); }
+    .user-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; }
+    .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #3B82F6, #8B5CF6); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; }
+    .user-name { font-size: 13.5px; font-weight: 600; }
+    .user-email { font-size: 11.5px; color: rgba(255,255,255,0.45); }
+    .main { flex: 1; margin-left: var(--sidebar-width); min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar { height: 64px; background: white; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 50; gap: 16px; }
+    .page-title { font-size: 18px; font-weight: 650; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .period-select, .btn { padding: 9px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--border); background: white; cursor: pointer; font-family: inherit; }
+    .btn-primary { background: var(--emerald-500); color: white; border-color: var(--emerald-500); }
+    .btn-primary:hover { background: var(--emerald-600); }
+    .btn-secondary:hover { background: var(--surface-2); }
+    .btn-danger { background: var(--red-50); color: #DC2626; border-color: transparent; }
+    .content { flex: 1; padding: 24px; max-width: 1400px; width: 100%; margin: 0 auto; }
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow-sm); }
+    .kpi-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+    .kpi-value { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+    .kpi-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 4px; }
+    .card { background: white; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 20px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .card-title { font-size: 15px; font-weight: 650; }
+    .card-body { padding: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } .sidebar { display: none; } .main { margin-left: 0; } }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { text-align: left; padding: 12px 16px; font-weight: 600; color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    td { padding: 13px 16px; border-bottom: 1px solid var(--border); }
+    tr:hover td { background: var(--surface-0); }
+    .amount-pos { color: var(--emerald-600); font-weight: 600; }
+    .amount-neg { color: var(--red-500); font-weight: 600; }
+    .badge { display: inline-flex; padding: 3px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+    .badge-green { background: var(--emerald-50); color: var(--emerald-600); }
+    .badge-red { background: var(--red-50); color: #DC2626; }
+    .badge-amber { background: var(--amber-50); color: #B45309; }
+    .badge-blue { background: var(--blue-50); color: #1D4ED8; }
+    .progress-bar { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; border-radius: 4px; background: var(--emerald-500); transition: width 0.4s; }
+    .progress-fill.warn { background: var(--amber-500); }
+    .progress-fill.over { background: var(--red-500); }
+    .empty { text-align: center; padding: 40px; color: var(--text-muted); }
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 300; display: flex; flex-direction: column; gap: 8px; }
+    .toast { background: var(--navy-900); color: white; padding: 12px 18px; border-radius: 10px; font-size: 13.5px; box-shadow: var(--shadow-lg); animation: fadeIn 0.2s ease; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(4px); z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: white; border-radius: 16px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+    .modal-title { font-size: 16px; font-weight: 650; }
+    .modal-body { padding: 20px 22px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 22px; border-top: 1px solid var(--border); }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 13px; font-weight: 550; color: var(--text-secondary); margin-bottom: 6px; }
+    .form-input, .form-select, .form-textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; }
+    .form-input:focus, .form-select:focus { border-color: var(--emerald-500); box-shadow: 0 0 0 3px rgba(16,185,129,0.12); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .chart-box { position: relative; height: 260px; }
+    .insight-list { display: flex; flex-direction: column; gap: 10px; }
+    .insight-item { padding: 12px 14px; background: var(--surface-2); border-radius: 8px; font-size: 13.5px; color: var(--text-secondary); }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+    .section-title { font-size: 17px; font-weight: 650; }
+    .status-bar { background: #ECFDF5; border-bottom: 1px solid #A7F3D0; padding: 8px 24px; font-size: 13px; color: #065F46; display: flex; justify-content: space-between; align-items: center; }
   </style>
 </head>
 <body>
-  <div id="appRoot">
-    <div class="loading-screen" id="bootScreen">
-      <div class="logo">P</div>
-      <div>Loading PFMS...</div>
-      <div style="font-size:13px;color:#94a3b8" id="bootStatus">Checking session...</div>
+  <div class="app" id="app" style="display:none">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">P</div>
+        <div class="logo-text">PFMS</div>
+      </div>
+      <nav class="sidebar-nav" id="sidebarNav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <button class="nav-item active" data-page="overview"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
+          <button class="nav-item" data-page="transactions"><i data-lucide="list"></i><span>Transactions</span></button>
+          <button class="nav-item" data-page="budget"><i data-lucide="wallet"></i><span>Budget</span></button>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Wealth</div>
+          <button class="nav-item" data-page="savings"><i data-lucide="piggy-bank"></i><span>Savings</span></button>
+          <button class="nav-item" data-page="investments"><i data-lucide="line-chart"></i><span>Investments</span></button>
+          <button class="nav-item" data-page="debts"><i data-lucide="landmark"></i><span>Debts & Loans</span></button>
+          <button class="nav-item" data-page="goals"><i data-lucide="target"></i><span>Goals</span></button>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Insights</div>
+          <button class="nav-item" data-page="analytics"><i data-lucide="bar-chart-3"></i><span>Budget vs Actual</span></button>
+          <button class="nav-item" data-page="reports"><i data-lucide="file-text"></i><span>Reports</span></button>
+        </div>
+        <div class="nav-section">
+          <button class="nav-item" data-page="settings"><i data-lucide="settings"></i><span>Settings</span></button>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-avatar" id="userAvatar">?</div>
+          <div>
+            <div class="user-name" id="userName">—</div>
+            <div class="user-email" id="userEmail">—</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="status-bar" id="statusBar">
+        <span>Connected to PFMS Backend · Live data</span>
+        <button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" onclick="logout()">Sign Out</button>
+      </div>
+      <header class="topbar">
+        <div class="page-title" id="pageTitle">Overview</div>
+        <div class="topbar-right">
+          <select class="period-select" id="periodSelect">
+            <option value="month">This Month</option>
+            <option value="week">This Week</option>
+            <option value="year">This Year</option>
+            <option value="today">Today</option>
+            <option value="all">All Time</option>
+          </select>
+          <button class="btn btn-primary" id="btnAddTx">+ Add Transaction</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- OVERVIEW -->
+        <section class="page active" id="page-overview">
+          <div class="kpi-grid" id="overviewKpis"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Income vs Expenses</div></div>
+              <div class="card-body"><div class="chart-box"><canvas id="chartIE"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Insights</div></div>
+              <div class="card-body"><div class="insight-list" id="overviewInsights"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TRANSACTIONS -->
+        <section class="page" id="page-transactions">
+          <div class="section-header">
+            <h2 class="section-title">All Transactions</h2>
+            <button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button>
+          </div>
+          <div class="card"><div class="card-body" style="padding:0">
+            <div style="overflow-x:auto">
+              <table><thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Method</th><th>Amount</th><th></th></tr></thead>
+              <tbody id="txTableBody"></tbody></table>
+            </div>
+          </div></div>
+        </section>
+
+        <!-- BUDGET -->
+        <section class="page" id="page-budget">
+          <div class="section-header"><h2 class="section-title">Monthly Budgets</h2></div>
+          <div class="kpi-grid" id="budgetKpis"></div>
+          <div class="card"><div class="card-body" style="padding:0">
+            <table><thead><tr><th>Category</th><th>Budget</th><th>Spent</th><th>Remaining</th><th>Usage</th></tr></thead>
+            <tbody id="budgetTableBody"></tbody></table>
+          </div></div>
+        </section>
+
+        <!-- SAVINGS -->
+        <section class="page" id="page-savings">
+          <div class="section-header">
+            <h2 class="section-title">Savings Goals</h2>
+            <button class="btn btn-primary" onclick="openSavingsModal()">+ New Goal</button>
+          </div>
+          <div id="savingsList" class="grid-2"></div>
+        </section>
+
+        <!-- INVESTMENTS -->
+        <section class="page" id="page-investments">
+          <div class="section-header"><h2 class="section-title">Investment Portfolio</h2></div>
+          <div class="kpi-grid" id="investKpis"></div>
+          <div class="card"><div class="card-body" style="padding:0">
+            <table><thead><tr><th>Name</th><th>Type</th><th>Invested</th><th>Current</th><th>Gain</th></tr></thead>
+            <tbody id="investTableBody"></tbody></table>
+          </div></div>
+        </section>
+
+        <!-- DEBTS -->
+        <section class="page" id="page-debts">
+          <div class="section-header"><h2 class="section-title">Debts & Loans</h2></div>
+          <div class="kpi-grid" id="debtKpis"></div>
+          <div class="card"><div class="card-body" style="padding:0">
+            <table><thead><tr><th>Name</th><th>Creditor</th><th>Outstanding</th><th>Monthly</th><th>Progress</th></tr></thead>
+            <tbody id="debtTableBody"></tbody></table>
+          </div></div>
+        </section>
+
+        <!-- GOALS -->
+        <section class="page" id="page-goals">
+          <div class="section-header"><h2 class="section-title">Financial Goals</h2></div>
+          <div id="goalsList" class="grid-2"></div>
+        </section>
+
+        <!-- ANALYTICS -->
+        <section class="page" id="page-analytics">
+          <div class="section-header"><h2 class="section-title">Budget vs Actual</h2></div>
+          <div class="kpi-grid" id="varianceKpis"></div>
+          <div class="card"><div class="card-body" style="padding:0">
+            <table><thead><tr><th>Category</th><th>Budget</th><th>Actual</th><th>Remaining</th><th>Status</th></tr></thead>
+            <tbody id="varianceTableBody"></tbody></table>
+          </div></div>
+        </section>
+
+        <!-- REPORTS -->
+        <section class="page" id="page-reports">
+          <div class="section-header"><h2 class="section-title">Reports</h2></div>
+          <div class="kpi-grid" id="reportKpis"></div>
+          <div class="grid-2">
+            <div class="card"><div class="card-header"><div class="card-title">Top Expenses</div></div><div class="card-body" id="reportExpenses"></div></div>
+            <div class="card"><div class="card-header"><div class="card-title">Top Income</div></div><div class="card-body" id="reportIncome"></div></div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="page" id="page-settings">
+          <div class="section-header"><h2 class="section-title">Settings</h2></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Account</div></div>
+              <div class="card-body" id="settingsAccount"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Data</div></div>
+              <div class="card-body">
+                <p style="font-size:13.5px;color:var(--text-secondary);margin-bottom:16px">Load realistic Tanzanian demo data into your account, or clear everything.</p>
+                <button class="btn btn-primary" style="margin-right:8px" onclick="loadDemo()">Load Demo Data</button>
+                <button class="btn btn-danger" onclick="resetData()">Reset All Data</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/api.js"></script>
-  <script>
-    // After login we land here. Decide what to show.
-    (async function boot() {
-      const status = document.getElementById("bootStatus");
-
-      // If not authenticated → go to login
-      if (!window.PFMS_API || !PFMS_API.isAuthenticated()) {
-        status.textContent = "No session found. Redirecting to login...";
-        setTimeout(() => location.href = "login.html", 600);
-        return;
-      }
-
-      status.textContent = "Session found. Loading user...";
-
-      try {
-        const user = await PFMS_API.me();
-        localStorage.setItem("pfms_user", JSON.stringify(user));
-        status.textContent = `Welcome, ${user.full_name}. Opening app...`;
-
-        // For now redirect to the original full UI (root index if exists)
-        // or show a simple connected dashboard.
-        setTimeout(() => {
-          // Try to open the full original UI if the user has it,
-          // otherwise show a simple connected home.
-          showConnectedHome(user);
-        }, 400);
-      } catch (err) {
-        console.error(err);
-        status.textContent = "Session expired. Please sign in again.";
-        TokenStore.clear();
-        setTimeout(() => location.href = "login.html", 1200);
-      }
-    })();
-
-    function showConnectedHome(user) {
-      document.getElementById("appRoot").innerHTML = `
-        <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;background:linear-gradient(135deg,#0f172a,#1e293b);">
-          <div style="background:white;border-radius:20px;padding:40px 36px;max-width:480px;width:100%;box-shadow:0 25px 50px -12px rgb(0 0 0 / 0.35)">
-            <div style="width:56px;height:56px;background:linear-gradient(135deg,#10b981,#059669);border-radius:14px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:22px;margin:0 auto 20px">P</div>
-            <h1 style="font-size:22px;margin:0 0 8px;color:#0f172a">Welcome, ${escapeHtml(user.full_name)}!</h1>
-            <p style="color:#64748b;font-size:14px;margin:0 0 24px">You are successfully signed in to PFMS.</p>
-
-            <div style="background:#f8fafc;border-radius:12px;padding:16px;text-align:left;margin-bottom:24px;font-size:13.5px;color:#475569">
-              <div style="margin-bottom:8px"><strong>Email:</strong> ${escapeHtml(user.email)}</div>
-              <div style="margin-bottom:8px"><strong>Currency:</strong> ${escapeHtml(user.currency || "TZS")}</div>
-              <div><strong>Language:</strong> ${escapeHtml(user.language || "en")}</div>
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:10px">
-              <a href="http://localhost:8000/docs" target="_blank"
-                 style="display:block;padding:12px;background:#10b981;color:white;text-decoration:none;border-radius:10px;font-weight:600;font-size:14px">
-                Open API Documentation
-              </a>
-              <button onclick="loadDemo()"
-                 style="padding:12px;background:#0f172a;color:white;border:none;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer">
-                Load Demo Data into Account
-              </button>
-              <button onclick="logout()"
-                 style="padding:12px;background:#f1f5f9;color:#0f172a;border:none;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer">
-                Sign Out
-              </button>
-            </div>
-
-            <p style="margin-top:28px;font-size:12.5px;color:#94a3b8;line-height:1.5">
-              The full visual dashboard (Overview, Budget, Charts, etc.) is available in the original offline HTML file.
-              Backend + authentication are fully working. Next step is connecting the full UI to the API.
-            </p>
+  <!-- Transaction Modal -->
+  <div class="modal-overlay" id="txModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Add Transaction</div>
+        <button onclick="closeModal('txModal')" style="background:none;border:none;cursor:pointer;font-size:18px">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-select" id="txKind"><option value="expense">Expense</option><option value="income">Income</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Title</label>
+          <input class="form-input" id="txTitle" placeholder="e.g. Grocery shopping" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Amount (TZS)</label>
+            <input class="form-input" type="number" id="txAmount" min="0" step="100" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date</label>
+            <input class="form-input" type="date" id="txDate" />
           </div>
         </div>
-      `;
-    }
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-select" id="txCategory"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Method</label>
+            <select class="form-select" id="txMethod"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <textarea class="form-textarea" id="txNotes" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('txModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveTransaction()">Save</button>
+      </div>
+    </div>
+  </div>
 
-    function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, s => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      })[s]);
-    }
+  <div class="toast-container" id="toasts"></div>
 
-    async function loadDemo() {
-      try {
-        await PFMS_API.loadDemo(true);
-        alert("Demo data loaded successfully into your account!");
-      } catch (e) {
-        alert("Could not load demo: " + (e.message || e));
-      }
-    }
-
-    async function logout() {
-      try { await PFMS_API.logout(); } catch {}
-      location.href = "login.html";
-    }
-  </script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app-connected.js"></script>
 </body>
 </html>
