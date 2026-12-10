@@ -50,7 +50,6 @@ function showBootError(title, detail) {
       return;
     }
 
-    // Quick health check so we fail clearly if backend is down
     try {
       const healthUrl = (localStorage.getItem("pfms_api_base") || "http://127.0.0.1:8000/api/v1").replace(/\/api\/v1\/?$/, "") + "/health";
       const h = await fetch(healthUrl, { method: "GET" });
@@ -87,7 +86,7 @@ function showBootError(title, detail) {
       setTimeout(() => (location.href = "login.html"), 1500);
       return;
     }
-    showBootError("Could not load your account", msg + " — Check that the backend is running and try again.");
+    showBootError("Could not load your account", msg + " - Check that the backend is running and try again.");
   }
 })();
 
@@ -95,7 +94,11 @@ function money(n) {
   return "TZS " + (Number(n) || 0).toLocaleString("en-TZ", { maximumFractionDigits: 0 });
 }
 function escapeHtml(s) {
-  return String(s ?? "").replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/"/g,""");
+  return String(s ?? "")
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/"/g, """);
 }
 function toast(msg) {
   const el = document.createElement("div");
@@ -245,8 +248,8 @@ function renderTxTable(rows, bodyId, reloadPage) {
   if (!rows.length) { body.innerHTML = `<tr><td colspan="6" class="empty">No records for this period.</td></tr>`; return; }
   body.innerHTML = rows.map(tx => `<tr>
     <td>${tx.occurred_on}</td><td><strong>${escapeHtml(tx.title)}</strong></td>
-    <td>${escapeHtml(tx.category_name)}</td><td>${escapeHtml(tx.payment_method_name || "—")}</td>
-    <td class="${tx.kind==="income"?"amount-pos":"amount-neg"}">${tx.kind==="income"?"+":"−"}${money(tx.amount)}</td>
+    <td>${escapeHtml(tx.category_name)}</td><td>${escapeHtml(tx.payment_method_name || "-")}</td>
+    <td class="${tx.kind==="income"?"amount-pos":"amount-neg"}">${tx.kind==="income"?"+":"-"}${money(tx.amount)}</td>
     <td><button class="btn btn-secondary" style="padding:4px 8px;font-size:12px" onclick="deleteTx('${tx.id}','${reloadPage}')">Delete</button></td>
   </tr>`).join("");
 }
@@ -338,7 +341,7 @@ async function renderDebts() {
     <div class="kpi-card"><div class="kpi-label">Monthly</div><div class="kpi-value">${money(monthly)}</div></div>
     <div class="kpi-card"><div class="kpi-label">Count</div><div class="kpi-value">${list.length}</div></div>`;
   document.getElementById("debtTableBody").innerHTML = list.length ? list.map(d => `<tr>
-    <td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(d.creditor||"—")}</td>
+    <td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(d.creditor||"-")}</td>
     <td>${money(d.outstanding_amount)}</td><td>${money(d.monthly_payment)}</td>
     <td>${d.progress_percent}%</td></tr>`).join("") : `<tr><td colspan="5" class="empty">None</td></tr>`;
 }
