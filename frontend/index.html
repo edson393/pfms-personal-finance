@@ -101,6 +101,18 @@
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
     .section-title { font-size: 17px; font-weight: 650; }
     .status-bar { background: #ECFDF5; border-bottom: 1px solid #A7F3D0; padding: 8px 24px; font-size: 13px; color: #065F46; display: flex; justify-content: space-between; align-items: center; }
+    .date-strip { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:12px 24px; background:white; border-bottom:1px solid var(--border); }
+    .date-month-label { font-weight:650; font-size:13.5px; color:var(--text-secondary); min-width:90px; }
+    .date-pill { display:flex; flex-direction:column; align-items:center; justify-content:center; width:52px; height:56px; border-radius:12px; border:1px solid var(--border); background:white; cursor:pointer; font-family:inherit; transition:0.15s; }
+    .date-pill .dow { font-size:10px; color:var(--text-muted); font-weight:600; text-transform:uppercase; }
+    .date-pill .dom { font-size:16px; font-weight:700; color:var(--text-primary); }
+    .date-pill:hover { background:var(--surface-2); }
+    .date-pill.is-today { border-color:var(--emerald-500); box-shadow:0 0 0 2px rgba(16,185,129,0.15); }
+    .date-pill.is-selected { background:var(--navy-900); border-color:var(--navy-900); }
+    .date-pill.is-selected .dow, .date-pill.is-selected .dom { color:white; }
+    .date-nav-btn { width:36px; height:36px; border-radius:10px; border:1px solid var(--border); background:white; cursor:pointer; font-size:18px; font-weight:600; }
+    .date-nav-btn:hover { background:var(--surface-2); }
+    .today-btn { width:auto; padding:0 14px; flex-direction:row; height:36px; font-size:13px; font-weight:600; }
   </style>
 </head>
 <body>
@@ -114,8 +126,10 @@
         <div class="nav-section">
           <div class="nav-section-title">Main</div>
           <button class="nav-item active" data-page="overview"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
-          <button class="nav-item" data-page="transactions"><i data-lucide="list"></i><span>Transactions</span></button>
           <button class="nav-item" data-page="budget"><i data-lucide="wallet"></i><span>Budget</span></button>
+          <button class="nav-item" data-page="income"><i data-lucide="trending-up"></i><span>Income</span></button>
+          <button class="nav-item" data-page="expenses"><i data-lucide="trending-down"></i><span>Expenses</span></button>
+          <button class="nav-item" data-page="transactions"><i data-lucide="list"></i><span>Transactions</span></button>
         </div>
         <div class="nav-section">
           <div class="nav-section-title">Wealth</div>
@@ -162,9 +176,9 @@
           <button class="btn btn-primary" id="btnAddTx">+ Add Transaction</button>
         </div>
       </header>
+      <div class="date-strip" id="dateStrip" aria-label="Date navigation"></div>
 
       <main class="content">
-        <!-- OVERVIEW -->
         <section class="page active" id="page-overview">
           <div class="kpi-grid" id="overviewKpis"></div>
           <div class="grid-2">
@@ -179,7 +193,34 @@
           </div>
         </section>
 
-        <!-- TRANSACTIONS -->
+        <section class="page" id="page-income">
+          <div class="section-header">
+            <h2 class="section-title">Income</h2>
+            <button class="btn btn-primary" onclick="openTxModal('income')">+ Add Income</button>
+          </div>
+          <div class="kpi-grid" id="incomeKpis"></div>
+          <div class="card"><div class="card-body" style="padding:0">
+            <div style="overflow-x:auto">
+              <table><thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Method</th><th>Amount</th><th></th></tr></thead>
+              <tbody id="incomeTableBody"></tbody></table>
+            </div>
+          </div></div>
+        </section>
+
+        <section class="page" id="page-expenses">
+          <div class="section-header">
+            <h2 class="section-title">Expenses</h2>
+            <button class="btn btn-primary" onclick="openTxModal('expense')">+ Add Expense</button>
+          </div>
+          <div class="kpi-grid" id="expenseKpis"></div>
+          <div class="card"><div class="card-body" style="padding:0">
+            <div style="overflow-x:auto">
+              <table><thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Method</th><th>Amount</th><th></th></tr></thead>
+              <tbody id="expenseTableBody"></tbody></table>
+            </div>
+          </div></div>
+        </section>
+
         <section class="page" id="page-transactions">
           <div class="section-header">
             <h2 class="section-title">All Transactions</h2>
@@ -193,7 +234,6 @@
           </div></div>
         </section>
 
-        <!-- BUDGET -->
         <section class="page" id="page-budget">
           <div class="section-header"><h2 class="section-title">Monthly Budgets</h2></div>
           <div class="kpi-grid" id="budgetKpis"></div>
@@ -203,7 +243,6 @@
           </div></div>
         </section>
 
-        <!-- SAVINGS -->
         <section class="page" id="page-savings">
           <div class="section-header">
             <h2 class="section-title">Savings Goals</h2>
@@ -212,7 +251,6 @@
           <div id="savingsList" class="grid-2"></div>
         </section>
 
-        <!-- INVESTMENTS -->
         <section class="page" id="page-investments">
           <div class="section-header"><h2 class="section-title">Investment Portfolio</h2></div>
           <div class="kpi-grid" id="investKpis"></div>
@@ -222,7 +260,6 @@
           </div></div>
         </section>
 
-        <!-- DEBTS -->
         <section class="page" id="page-debts">
           <div class="section-header"><h2 class="section-title">Debts & Loans</h2></div>
           <div class="kpi-grid" id="debtKpis"></div>
@@ -232,13 +269,11 @@
           </div></div>
         </section>
 
-        <!-- GOALS -->
         <section class="page" id="page-goals">
           <div class="section-header"><h2 class="section-title">Financial Goals</h2></div>
           <div id="goalsList" class="grid-2"></div>
         </section>
 
-        <!-- ANALYTICS -->
         <section class="page" id="page-analytics">
           <div class="section-header"><h2 class="section-title">Budget vs Actual</h2></div>
           <div class="kpi-grid" id="varianceKpis"></div>
@@ -248,7 +283,6 @@
           </div></div>
         </section>
 
-        <!-- REPORTS -->
         <section class="page" id="page-reports">
           <div class="section-header"><h2 class="section-title">Reports</h2></div>
           <div class="kpi-grid" id="reportKpis"></div>
@@ -258,7 +292,6 @@
           </div>
         </section>
 
-        <!-- SETTINGS -->
         <section class="page" id="page-settings">
           <div class="section-header"><h2 class="section-title">Settings</h2></div>
           <div class="grid-2">
@@ -280,7 +313,6 @@
     </div>
   </div>
 
-  <!-- Transaction Modal -->
   <div class="modal-overlay" id="txModal">
     <div class="modal">
       <div class="modal-header">
@@ -294,16 +326,16 @@
         </div>
         <div class="form-group">
           <label class="form-label">Title</label>
-          <input class="form-input" id="txTitle" placeholder="e.g. Grocery shopping" />
+          <input class="form-input" id="txTitle" placeholder="e.g. Salary, Breakfast" />
         </div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">Amount (TZS)</label>
-            <input class="form-input" type="number" id="txAmount" min="0" step="100" />
+            <input class="form-input" id="txAmount" type="number" min="0" step="100" />
           </div>
           <div class="form-group">
             <label class="form-label">Date</label>
-            <input class="form-input" type="date" id="txDate" />
+            <input class="form-input" id="txDate" type="date" />
           </div>
         </div>
         <div class="form-row">
@@ -312,7 +344,7 @@
             <select class="form-select" id="txCategory"></select>
           </div>
           <div class="form-group">
-            <label class="form-label">Payment Method</label>
+            <label class="form-label">Method</label>
             <select class="form-select" id="txMethod"></select>
           </div>
         </div>
