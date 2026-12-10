@@ -75,12 +75,30 @@ All amounts are stored in **Tanzanian Shillings (TZS)**.
     },
 )
 
+# CORS: JWT is sent via Authorization header (not cookies).
+# allow_credentials=True + origins="*" is rejected by browsers.
+# Explicit localhost origins so PyCharm (63342) and Live Server work.
+_cors_origins = settings.cors_origin_list
+if _cors_origins == ["*"]:
+    _cors_origins = [
+        "http://localhost:63342",
+        "http://127.0.0.1:63342",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "null",  # file:// opens
+    ]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 app.include_router(api_router, prefix="/api/v1")
