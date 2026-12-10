@@ -10,14 +10,63 @@ let charts = {};
 let currentPeriod = "month";
 let selectedDate = null;
 
-(async function init() {
-  if (!PFMS_API.isAuthenticated()) {
-    location.href = "login.html";
-    return;
+function showBootError(title, detail) {
+  const app = document.getElementById("app");
+  if (app) app.style.display = "none";
+  let box = document.getElementById("bootError");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "bootError";
+    box.style.cssText = "min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;padding:24px;font-family:Inter,system-ui,sans-serif;";
+    document.body.appendChild(box);
   }
+  box.innerHTML = `
+    <div style="background:#1e293b;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:32px;max-width:480px;width:100%;color:#f8fafc;">
+      <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#10b981,#059669);display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:16px;">P</div>
+      <h1 style="font-size:20px;margin:0 0 8px;">${title}</h1>
+      <p style="color:#94a3b8;font-size:14px;line-height:1.5;margin:0 0 20px;">${detail}</p>
+      <ol style="color:#cbd5e1;font-size:13px;line-height:1.7;margin:0 0 20px;padding-left:18px;">
+        <li>Open a terminal in the <code>backend</code> folder</li>
+        <li>Activate venv and run:<br/><code style="background:#0f172a;padding:4px 8px;border-radius:6px;display:inline-block;margin-top:4px;">uvicorn app.main:app --reload --port 8000</code></li>
+        <li>Open <a href="http://127.0.0.1:8000/health" style="color:#34d399;">http://127.0.0.1:8000/health</a> — it must say ok</li>
+        <li>Then open <a href="login.html" style="color:#34d399;">login.html</a> again</li>
+      </ol>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="login.html" style="background:#10b981;color:white;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;">Go to Login</a>
+        <button onclick="location.reload()" style="background:transparent;border:1px solid rgba(255,255,255,0.15);color:#f8fafc;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;">Retry</button>
+      </div>
+      <p style="color:#64748b;font-size:12px;margin-top:16px;">API: ${typeof API_BASE !== "undefined" ? API_BASE : "http://127.0.0.1:8000/api/v1"}</p>
+    </div>`;
+}
+
+(async function init() {
   try {
+    if (typeof PFMS_API === "undefined") {
+      showBootError("Scripts failed to load", "api.js did not load. Check the js/ folder and refresh with Ctrl+F5.");
+      return;
+    }
+    if (!PFMS_API.isAuthenticated()) {
+      location.href = "login.html";
+      return;
+    }
+
+    // Quick health check so we fail clearly if backend is down
+    try {
+      const healthUrl = (localStorage.getItem("pfms_api_base") || "http://127.0.0.1:8000/api/v1").replace(/\/api\/v1\/?$/, "") + "/health";
+      const h = await fetch(healthUrl, { method: "GET" });
+      if (!h.ok) throw new Error("Health check failed");
+    } catch (e) {
+      showBootError(
+        "Backend is not running",
+        "The dashboard cannot reach the API at port 8000. Start uvicorn, then click Retry."
+      );
+      return;
+    }
+
     currentUser = await PFMS_API.me();
     catalog = await PFMS_API.catalog();
+    const boot = document.getElementById("bootError");
+    if (boot) boot.remove();
     document.getElementById("app").style.display = "flex";
     renderUser();
     setupNav();
@@ -27,13 +76,18 @@ let selectedDate = null;
     if (btn) btn.onclick = () => openTxModal();
     const txDate = document.getElementById("txDate");
     if (txDate) txDate.value = new Date().toISOString().slice(0, 10);
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
     await showPage("overview");
   } catch (err) {
     console.error(err);
-    toast("Session expired. Please sign in again.");
-    TokenStore.clear();
-    setTimeout(() => (location.href = "login.html"), 1000);
+    const msg = (err && err.message) ? err.message : String(err);
+    if (/session|401|unauthorized|expired/i.test(msg)) {
+      TokenStore.clear();
+      showBootError("Session expired", "Please sign in again.");
+      setTimeout(() => (location.href = "login.html"), 1500);
+      return;
+    }
+    showBootError("Could not load your account", msg + " — Check that the backend is running and try again.");
   }
 })();
 
@@ -115,19 +169,22 @@ function renderDateStrip() {
       if (active) showPage(active.id.replace("page-", ""));
     });
   });
-  document.getElementById("datePrev")?.addEventListener("click", () => {
+  const prev = document.getElementById("datePrev");
+  if (prev) prev.addEventListener("click", () => {
     const base = selectedDate ? new Date(selectedDate + "T00:00:00") : today;
     base.setDate(base.getDate() - 7);
     selectedDate = base.toISOString().slice(0, 10);
     renderDateStrip();
   });
-  document.getElementById("dateNext")?.addEventListener("click", () => {
+  const next = document.getElementById("dateNext");
+  if (next) next.addEventListener("click", () => {
     const base = selectedDate ? new Date(selectedDate + "T00:00:00") : today;
     base.setDate(base.getDate() + 7);
     selectedDate = base.toISOString().slice(0, 10);
     renderDateStrip();
   });
-  document.getElementById("dateToday")?.addEventListener("click", () => {
+  const todayBtn = document.getElementById("dateToday");
+  if (todayBtn) todayBtn.addEventListener("click", () => {
     selectedDate = null;
     currentPeriod = "month";
     const sel = document.getElementById("periodSelect");
@@ -137,8 +194,9 @@ function renderDateStrip() {
     if (active) showPage(active.id.replace("page-", ""));
   });
 }
-function txParams(extra = {}) {
-  const params = { limit: 100, ...extra };
+function txParams(extra) {
+  extra = extra || {};
+  const params = Object.assign({ limit: 100 }, extra);
   if (selectedDate) { params.date_from = selectedDate; params.date_to = selectedDate; }
   else if (currentPeriod && currentPeriod !== "custom") params.period = currentPeriod;
   return params;
@@ -163,7 +221,7 @@ async function showPage(name) {
     if (name === "reports") await renderReports();
     if (name === "settings") renderSettings();
   } catch (err) { console.error(err); toast(err.message || "Failed to load data"); }
-  lucide.createIcons();
+  if (window.lucide) lucide.createIcons();
 }
 async function renderOverview() {
   const data = await PFMS_API.overview(currentPeriod === "custom" ? "month" : currentPeriod);
@@ -176,13 +234,14 @@ async function renderOverview() {
     <div class="kpi-card"><div class="kpi-label">Budget Used</div><div class="kpi-value">${data.budget_utilization_percent}%</div></div>`;
   document.getElementById("overviewInsights").innerHTML = (data.insights || []).map(t => `<div class="insight-item">${escapeHtml(t)}</div>`).join("") || `<div class="empty">No insights yet.</div>`;
   const ctx = document.getElementById("chartIE");
-  if (ctx) {
+  if (ctx && window.Chart) {
     if (charts.ie) charts.ie.destroy();
     charts.ie = new Chart(ctx, { type: "doughnut", data: { labels: ["Income","Expenses"], datasets: [{ data: [Number(data.income)||0, Number(data.expenses)||0], backgroundColor: ["#10B981","#EF4444"], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } } });
   }
 }
 function renderTxTable(rows, bodyId, reloadPage) {
   const body = document.getElementById(bodyId);
+  if (!body) return;
   if (!rows.length) { body.innerHTML = `<tr><td colspan="6" class="empty">No records for this period.</td></tr>`; return; }
   body.innerHTML = rows.map(tx => `<tr>
     <td>${tx.occurred_on}</td><td><strong>${escapeHtml(tx.title)}</strong></td>
@@ -256,10 +315,11 @@ function openSavingsModal() {
   const name = prompt("Goal name:"); if (!name) return;
   const target = prompt("Target amount (TZS):"); if (!target) return;
   PFMS_API.createSavings({ name, target_amount: Number(target), current_amount: 0 })
-    .then(() => { toast("Created"); renderSavings(); }).catch(e => toast(e.message));
+    .then(function(){ toast("Created"); renderSavings(); }).catch(function(e){ toast(e.message); });
 }
 async function renderInvestments() {
-  const [list, port] = await Promise.all([PFMS_API.listInvestments(), PFMS_API.portfolio()]);
+  const results = await Promise.all([PFMS_API.listInvestments(), PFMS_API.portfolio()]);
+  const list = results[0], port = results[1];
   document.getElementById("investKpis").innerHTML = `
     <div class="kpi-card"><div class="kpi-label">Invested</div><div class="kpi-value">${money(port.invested)}</div></div>
     <div class="kpi-card"><div class="kpi-label">Current</div><div class="kpi-value">${money(port.current_value)}</div></div>
@@ -271,8 +331,8 @@ async function renderInvestments() {
 }
 async function renderDebts() {
   const list = await PFMS_API.listDebts();
-  const outstanding = list.reduce((s,d)=>s+Number(d.outstanding_amount),0);
-  const monthly = list.reduce((s,d)=>s+Number(d.monthly_payment),0);
+  const outstanding = list.reduce(function(s,d){return s+Number(d.outstanding_amount);},0);
+  const monthly = list.reduce(function(s,d){return s+Number(d.monthly_payment);},0);
   document.getElementById("debtKpis").innerHTML = `
     <div class="kpi-card"><div class="kpi-label">Outstanding</div><div class="kpi-value">${money(outstanding)}</div></div>
     <div class="kpi-card"><div class="kpi-label">Monthly</div><div class="kpi-value">${money(monthly)}</div></div>
@@ -372,7 +432,7 @@ async function resetData() {
   try { await PFMS_API.resetWorkspace(true); toast("Cleared"); await showPage("overview"); } catch (e) { toast(e.message); }
 }
 async function logout() {
-  try { await PFMS_API.logout(); } catch {}
+  try { await PFMS_API.logout(); } catch (e) {}
   TokenStore.clear();
   location.href = "login.html";
 }
